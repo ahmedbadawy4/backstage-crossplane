@@ -109,7 +109,7 @@ jobs:
           echo "${CROSSPLANE_CLI_SHA256}  $cli" | sha256sum --check
           chmod +x "$cli"
           sudo mv "$cli" /usr/local/bin/crossplane
-          crossplane --version
+          crossplane version --client
 
       # Crossplane's own schemas check the XRDs and the compositions.
       - name: Validate the XRDs and compositions
