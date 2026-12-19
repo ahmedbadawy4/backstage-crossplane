@@ -32,7 +32,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install
-        run: pip install -e ".[dev]" yamllint
+        run: pip install -r requirements-dev.txt
 
       # The steps below run even when an earlier one failed, so one run shows every problem.
       - name: Ruff
@@ -64,7 +64,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install
-        run: pip install -e .
+        run: pip install -r requirements.txt
 
       - name: Download the Backstage JSON schemas
         run: |
@@ -98,7 +98,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install
-        run: pip install -e .
+        run: pip install -r requirements.txt
 
       - name: Install the Crossplane CLI
         run: |

@@ -73,7 +73,7 @@ The API carries the rules, so they hold no matter how a request arrives.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]" yamllint
+pip install -r requirements-dev.txt
 
 ruff check . && ruff format --check .
 mypy

@@ -1,13 +1,4 @@
-[project]
-name = "backstage-crossplane-checks"
-version = "0.1.0"
-description = "Cross-checks for the Backstage templates and Crossplane APIs in this repository"
-requires-python = ">=3.12"
-license = { text = "MIT" }
-dependencies = ["pyyaml>=6", "jsonschema>=4.23"]
-
-[project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13", "types-PyYAML", "types-jsonschema"]
+# Settings for the checks only. This repository is not a Python package.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
