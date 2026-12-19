@@ -114,7 +114,7 @@ jobs:
       # Crossplane's own schemas check the XRDs and the compositions.
       - name: Validate the XRDs and compositions
         run: |
-          crossplane resource validate crossplane/install/providers.yaml \
+          crossplane resource validate crossplane/install/providers.yaml,crossplane/install/functions.yaml \
             crossplane/apis/objectstore/definition.yaml,crossplane/apis/objectstore/composition.yaml,crossplane/apis/postgres/definition.yaml,crossplane/apis/postgres/composition.yaml \
             --crossplane-image "$CROSSPLANE_IMAGE" --error-on-missing-schemas
 
