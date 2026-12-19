@@ -1,0 +1,10 @@
+# What the composition must produce for crossplane/examples/objectstore-dev.yaml.
+- {kind: Bucket, count: 1}
+- {kind: Bucket, path: spec.forProvider.region, equals: eu-north-1}
+- {kind: Bucket, path: spec.forProvider.forceDestroy, equals: true}
+- {kind: Bucket, path: spec.forProvider.tags.owner, equals: payments}
+- {kind: Bucket, path: spec.forProvider.tags.environment, equals: dev}
+- {kind: BucketVersioning, path: spec.forProvider.versioningConfiguration.status, equals: Suspended}
+- {kind: BucketServerSideEncryptionConfiguration, path: spec.forProvider.rule.0.applyServerSideEncryptionByDefault.sseAlgorithm, equals: AES256}
+- {kind: BucketPublicAccessBlock, path: spec.forProvider.blockPublicAcls, equals: true}
+- {kind: BucketPublicAccessBlock, path: spec.forProvider.restrictPublicBuckets, equals: true}

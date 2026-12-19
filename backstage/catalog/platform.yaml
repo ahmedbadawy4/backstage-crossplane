@@ -1,0 +1,24 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: platform
+  description: Self-service infrastructure for product teams.
+spec:
+  owner: group:default/platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: platform-apis
+  description: The Crossplane APIs (ObjectStore, PostgresInstance), their compositions and the Backstage templates that request them.
+  annotations:
+    github.com/project-slug: ahmedbadawy4/backstage-crossplane
+  tags:
+    - crossplane
+    - backstage
+    - aws
+spec:
+  type: library
+  lifecycle: experimental
+  owner: group:default/platform
+  system: platform

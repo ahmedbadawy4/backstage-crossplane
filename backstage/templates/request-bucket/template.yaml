@@ -1,0 +1,104 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: request-bucket
+  title: Request an S3 bucket
+  description: Opens a pull request that asks the platform for an encrypted, private S3 bucket.
+  tags:
+    - aws
+    - storage
+    - crossplane
+spec:
+  owner: group:default/platform
+  type: resource
+  parameters:
+    - title: What do you need
+      required:
+        - name
+        - owner
+        - environment
+      properties:
+        name:
+          title: Name
+          type: string
+          description: The name of the bucket resource. AWS gets a unique bucket name derived from it.
+          pattern: ^[a-z][a-z0-9-]{1,40}$
+          examples:
+            - orders-exports
+        owner:
+          title: Owning team
+          type: string
+          description: The team name, as in the catalog. It is also the Kubernetes namespace.
+          pattern: ^[a-z][a-z0-9-]{1,30}$
+          examples:
+            - payments
+        environment:
+          title: Environment
+          type: string
+          enum:
+            - dev
+            - staging
+            - prod
+          default: dev
+    - title: Settings
+      properties:
+        region:
+          title: Region
+          type: string
+          enum:
+            - eu-north-1
+            - eu-west-1
+            - eu-central-1
+          default: eu-north-1
+        versioning:
+          title: Keep old versions of objects
+          type: boolean
+          description: Production buckets must keep this on.
+          default: true
+        forceDestroy:
+          title: Allow deleting a bucket that still has objects
+          type: boolean
+          description: Not allowed in production.
+          default: false
+    - title: Where the request goes
+      required:
+        - repoUrl
+      properties:
+        repoUrl:
+          title: GitOps repository
+          type: string
+          description: The repository that the cluster reads its desired state from.
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+  steps:
+    - id: render
+      name: Render the request
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          owner: ${{ parameters.owner }}
+          environment: ${{ parameters.environment }}
+          region: ${{ parameters.region }}
+          versioning: ${{ parameters.versioning }}
+          forceDestroy: ${{ parameters.forceDestroy }}
+    - id: pull-request
+      name: Open a pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        branchName: request-${{ parameters.name }}
+        title: Request S3 bucket ${{ parameters.name }} (${{ parameters.environment }})
+        description: |
+          Asks the platform for an encrypted, private S3 bucket.
+          It was created from the Backstage template `request-bucket`.
+          The Crossplane API rejects values that break the platform rules.
+        commitMessage: Request S3 bucket ${{ parameters.name }} (${{ parameters.environment }})
+        targetPath: environments/${{ parameters.environment }}/${{ parameters.name }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps['pull-request'].output.remoteUrl }}

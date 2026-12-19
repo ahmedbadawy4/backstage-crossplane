@@ -1,0 +1,36 @@
+# Read-only access for the Backstage Kubernetes plugin. It can list the
+# platform resources and the namespaces. It cannot read Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: backstage-platform-viewer
+rules:
+  - apiGroups:
+      - platform.example.org
+    resources:
+      - objectstores
+      - postgresinstances
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - namespaces
+    verbs:
+      - get
+      - list
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: backstage-platform-viewer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: backstage-platform-viewer
+subjects:
+  - kind: ServiceAccount
+    name: backstage
+    namespace: backstage

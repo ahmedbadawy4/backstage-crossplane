@@ -1,0 +1,105 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: postgresinstance-aws
+  labels:
+    platform.example.org/provider: aws
+spec:
+  compositeTypeRef:
+    apiVersion: platform.example.org/v1alpha1
+    kind: PostgresInstance
+  mode: Pipeline
+  pipeline:
+    - step: aws-resources
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $xr := .observed.composite.resource }}
+            {{- $spec := $xr.spec }}
+            {{- $name := $xr.metadata.name }}
+            {{- $namespace := $xr.metadata.namespace }}
+            {{- $region := $spec.region | default "eu-north-1" }}
+            {{- $size := $spec.size | default "small" }}
+            {{- $prod := eq $spec.environment "prod" }}
+            {{- $classes := dict "small" "db.t4g.micro" "medium" "db.t4g.medium" "large" "db.m7g.large" }}
+            ---
+            apiVersion: rds.aws.m.upbound.io/v1beta1
+            kind: SubnetGroup
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: subnet-group
+            spec:
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: default
+              forProvider:
+                region: {{ $region }}
+                description: Subnets of {{ $name }}
+                subnetIds: {{ $spec.subnetIds | toJson }}
+                tags:
+                  managed-by: crossplane
+                  owner: {{ $spec.owner }}
+                  environment: {{ $spec.environment }}
+            ---
+            apiVersion: rds.aws.m.upbound.io/v1beta1
+            kind: Instance
+            metadata:
+              name: {{ $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: instance
+            spec:
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: default
+              writeConnectionSecretToRef:
+                name: {{ $name }}-connection
+              forProvider:
+                region: {{ $region }}
+                engine: postgres
+                engineVersion: {{ $spec.version | default "16" | quote }}
+                instanceClass: {{ index $classes $size }}
+                allocatedStorage: {{ $spec.storageGB | default 20 }}
+                storageType: gp3
+                dbName: app
+                username: dbadmin
+                autoGeneratePassword: true
+                passwordSecretRef:
+                  name: {{ $name }}-password
+                  key: password
+                dbSubnetGroupNameSelector:
+                  matchControllerRef: true
+                vpcSecurityGroupIds: {{ $spec.securityGroupIds | toJson }}
+                storageEncrypted: true
+                publiclyAccessible: false
+                autoMinorVersionUpgrade: true
+                multiAz: {{ $prod }}
+                backupRetentionPeriod: {{ if $prod }}14{{ else }}1{{ end }}
+                deletionProtection: {{ $prod }}
+                skipFinalSnapshot: {{ not $prod }}
+                tags:
+                  managed-by: crossplane
+                  owner: {{ $spec.owner }}
+                  environment: {{ $spec.environment }}
+            {{- if and .observed.resources (hasKey .observed.resources "instance") }}
+            {{- $observed := index .observed.resources "instance" }}
+            {{- $address := dig "resource" "status" "atProvider" "address" "" $observed }}
+            {{- if $address }}
+            ---
+            apiVersion: {{ $xr.apiVersion }}
+            kind: {{ $xr.kind }}
+            status:
+              endpoint: {{ $address }}
+              port: {{ dig "resource" "status" "atProvider" "port" 5432 $observed }}
+            {{- end }}
+            {{- end }}
+    - step: mark-ready
+      functionRef:
+        name: function-auto-ready

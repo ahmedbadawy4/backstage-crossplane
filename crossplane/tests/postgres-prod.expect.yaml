@@ -1,0 +1,9 @@
+- {kind: Instance, count: 1}
+- {kind: Instance, path: spec.forProvider.engineVersion, equals: "17"}
+- {kind: Instance, path: spec.forProvider.instanceClass, equals: db.t4g.medium}
+- {kind: Instance, path: spec.forProvider.allocatedStorage, equals: 100}
+- {kind: Instance, path: spec.forProvider.multiAz, equals: true}
+- {kind: Instance, path: spec.forProvider.backupRetentionPeriod, equals: 14}
+- {kind: Instance, path: spec.forProvider.deletionProtection, equals: true}
+- {kind: Instance, path: spec.forProvider.skipFinalSnapshot, equals: false}
+- {kind: Instance, path: spec.forProvider.tags.environment, equals: prod}

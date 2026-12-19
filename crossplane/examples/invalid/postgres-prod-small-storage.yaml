@@ -1,0 +1,16 @@
+# expect-error: prod databases need storageGB of at least 50
+apiVersion: platform.example.org/v1alpha1
+kind: PostgresInstance
+metadata:
+  name: orders-db
+  namespace: payments
+spec:
+  owner: payments
+  environment: prod
+  size: medium
+  storageGB: 30
+  subnetIds:
+    - subnet-0a1b2c3d4e5f60718
+    - subnet-0a1b2c3d4e5f60829
+  securityGroupIds:
+    - sg-0a1b2c3d4e5f60718

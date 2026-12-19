@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ${{ values.name }}
+  description: PostgreSQL ${{ values.version }} on AWS, ${{ values.environment }}
+  annotations:
+    backstage.io/kubernetes-id: ${{ values.name }}
+    backstage.io/kubernetes-namespace: ${{ values.owner }}
+  tags:
+    - postgresql
+    - aws
+spec:
+  type: database
+  owner: group:default/${{ values.owner }}
+  system: platform

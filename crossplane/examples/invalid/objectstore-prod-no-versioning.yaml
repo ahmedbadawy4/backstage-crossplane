@@ -1,0 +1,11 @@
+# expect-error: versioning must stay on in prod
+apiVersion: platform.example.org/v1alpha1
+kind: ObjectStore
+metadata:
+  name: orders-archive
+  namespace: payments
+spec:
+  owner: payments
+  environment: prod
+  versioning: false
+  forceDestroy: false

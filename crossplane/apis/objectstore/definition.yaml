@@ -1,0 +1,68 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: objectstores.platform.example.org
+spec:
+  scope: Namespaced
+  group: platform.example.org
+  names:
+    kind: ObjectStore
+    plural: objectstores
+  defaultCompositionRef:
+    name: objectstore-aws
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: An S3 bucket with encryption, a public access block and optional versioning.
+          properties:
+            spec:
+              type: object
+              required:
+                - owner
+                - environment
+              properties:
+                owner:
+                  type: string
+                  description: The team that owns the bucket. It becomes a cost allocation tag.
+                  pattern: ^[a-z][a-z0-9-]{1,30}$
+                environment:
+                  type: string
+                  description: The environment the bucket belongs to.
+                  enum:
+                    - dev
+                    - staging
+                    - prod
+                region:
+                  type: string
+                  description: The AWS Region of the bucket.
+                  enum:
+                    - eu-north-1
+                    - eu-west-1
+                    - eu-central-1
+                  default: eu-north-1
+                versioning:
+                  type: boolean
+                  description: Keep old versions of objects. Production buckets must keep this on.
+                  default: true
+                forceDestroy:
+                  type: boolean
+                  description: Allow the bucket to be deleted while it still holds objects. Not allowed in production.
+                  default: false
+              x-kubernetes-validations:
+                - rule: "!(self.environment == 'prod' && has(self.forceDestroy) && self.forceDestroy)"
+                  message: forceDestroy is not allowed in prod
+                - rule: "!(self.environment == 'prod' && has(self.versioning) && !self.versioning)"
+                  message: versioning must stay on in prod
+            status:
+              type: object
+              properties:
+                bucketName:
+                  type: string
+                  description: The name of the bucket in AWS.
+                arn:
+                  type: string
+                  description: The ARN of the bucket.

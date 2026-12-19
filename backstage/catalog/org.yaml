@@ -1,0 +1,19 @@
+# Example teams. Replace them with your own organization, or let Backstage
+# read teams from GitHub or your identity provider.
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: platform
+  description: The platform team. It owns the Crossplane APIs and the Backstage templates.
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: payments
+  description: An example product team that asks the platform for infrastructure.
+spec:
+  type: team
+  children: []
