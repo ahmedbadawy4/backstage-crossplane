@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ${{ values.name }}
+  description: S3 bucket on AWS, ${{ values.environment }}
+  annotations:
+    backstage.io/kubernetes-id: ${{ values.name }}
+    backstage.io/kubernetes-namespace: ${{ values.owner }}
+  tags:
+    - s3
+    - aws
+spec:
+  type: storage
+  owner: group:default/${{ values.owner }}
+  system: platform

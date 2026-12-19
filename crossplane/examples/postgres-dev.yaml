@@ -1,0 +1,20 @@
+# The subnet and security group IDs are placeholders.
+apiVersion: platform.example.org/v1alpha1
+kind: PostgresInstance
+metadata:
+  name: orders-db
+  namespace: payments
+  labels:
+    backstage.io/kubernetes-id: orders-db
+spec:
+  owner: payments
+  environment: dev
+  region: eu-north-1
+  size: small
+  storageGB: 20
+  version: "16"
+  subnetIds:
+    - subnet-0a1b2c3d4e5f60718
+    - subnet-0a1b2c3d4e5f60829
+  securityGroupIds:
+    - sg-0a1b2c3d4e5f60718

@@ -1,0 +1,10 @@
+# One cluster-wide AWS identity for the platform. The composed AWS resources
+# use it by default. The IAM role that this identity maps to is created on the
+# AWS side and is not part of this repository.
+apiVersion: aws.m.upbound.io/v1beta1
+kind: ClusterProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    source: PodIdentity

@@ -1,0 +1,6 @@
+- {kind: Bucket, count: 1}
+- {kind: Bucket, path: spec.forProvider.region, equals: eu-west-1}
+- {kind: Bucket, path: spec.forProvider.forceDestroy, equals: false}
+- {kind: Bucket, path: spec.forProvider.tags.environment, equals: prod}
+- {kind: BucketVersioning, path: spec.forProvider.versioningConfiguration.status, equals: Enabled}
+- {kind: BucketPublicAccessBlock, path: spec.forProvider.blockPublicPolicy, equals: true}

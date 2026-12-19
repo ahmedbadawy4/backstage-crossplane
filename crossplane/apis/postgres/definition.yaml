@@ -1,0 +1,98 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: postgresinstances.platform.example.org
+spec:
+  scope: Namespaced
+  group: platform.example.org
+  names:
+    kind: PostgresInstance
+    plural: postgresinstances
+  defaultCompositionRef:
+    name: postgresinstance-aws
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: A managed PostgreSQL instance on Amazon RDS with encryption, backups and no public access.
+          properties:
+            spec:
+              type: object
+              required:
+                - owner
+                - environment
+                - subnetIds
+                - securityGroupIds
+              properties:
+                owner:
+                  type: string
+                  description: The team that owns the database. It becomes a cost allocation tag.
+                  pattern: ^[a-z][a-z0-9-]{1,30}$
+                environment:
+                  type: string
+                  description: The environment the database belongs to. Production gets Multi-AZ, longer backups and deletion protection.
+                  enum:
+                    - dev
+                    - staging
+                    - prod
+                region:
+                  type: string
+                  description: The AWS Region of the database.
+                  enum:
+                    - eu-north-1
+                    - eu-west-1
+                    - eu-central-1
+                  default: eu-north-1
+                size:
+                  type: string
+                  description: The instance size. It maps to an RDS instance class.
+                  enum:
+                    - small
+                    - medium
+                    - large
+                  default: small
+                storageGB:
+                  type: integer
+                  description: The storage size in GB.
+                  minimum: 20
+                  maximum: 1000
+                  default: 20
+                version:
+                  type: string
+                  description: The PostgreSQL major version.
+                  enum:
+                    - "15"
+                    - "16"
+                    - "17"
+                  default: "16"
+                subnetIds:
+                  type: array
+                  description: At least two private subnets, in different Availability Zones.
+                  minItems: 2
+                  items:
+                    type: string
+                    pattern: ^subnet-[0-9a-f]{8,17}$
+                securityGroupIds:
+                  type: array
+                  description: The security groups of the database.
+                  minItems: 1
+                  items:
+                    type: string
+                    pattern: ^sg-[0-9a-f]{8,17}$
+              x-kubernetes-validations:
+                - rule: "!(self.environment == 'prod' && has(self.size) && self.size == 'small')"
+                  message: prod databases must be medium or large
+                - rule: "!(self.environment == 'prod' && (!has(self.storageGB) || self.storageGB < 50))"
+                  message: prod databases need storageGB of at least 50
+            status:
+              type: object
+              properties:
+                endpoint:
+                  type: string
+                  description: The address that applications connect to.
+                port:
+                  type: integer
+                  description: The port that applications connect to.

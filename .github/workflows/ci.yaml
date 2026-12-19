@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Versions of the software under test. Dependabot does not update these.
+  CROSSPLANE_CLI_VERSION: v2.5.1
+  CROSSPLANE_CLI_SHA256: 00e56a7a40750d8e6d54c9d9d50bf44a22042f9fb2c27435bebabfbe566d9edb
+  CROSSPLANE_IMAGE: xpkg.crossplane.io/crossplane/crossplane:v2.5.0
+  BACKSTAGE_VERSION: v1.58.0
+
+jobs:
+  python:
+    name: Python and YAML lint, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: pip install -e ".[dev]" yamllint
+
+      # The steps below run even when an earlier one failed, so one run shows every problem.
+      - name: Ruff
+        if: ${{ !cancelled() }}
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Mypy
+        if: ${{ !cancelled() }}
+        run: mypy
+
+      - name: Yamllint
+        if: ${{ !cancelled() }}
+        run: yamllint -c .yamllint.yaml .
+
+      - name: Pytest
+        if: ${{ !cancelled() }}
+        run: pytest
+
+  platform:
+    name: Templates, APIs and docs agree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Download the Backstage JSON schemas
+        run: |
+          base="https://raw.githubusercontent.com/backstage/backstage/${BACKSTAGE_VERSION}"
+          mkdir -p "$RUNNER_TEMP/backstage-schemas"
+          for file in \
+            packages/catalog-model/src/schema/Entity.schema.json \
+            packages/catalog-model/src/schema/EntityMeta.schema.json \
+            packages/catalog-model/src/schema/shared/common.schema.json \
+            packages/catalog-model/src/schema/kinds/Component.v1alpha1.schema.json \
+            packages/catalog-model/src/schema/kinds/System.v1alpha1.schema.json \
+            packages/catalog-model/src/schema/kinds/Resource.v1alpha1.schema.json \
+            packages/catalog-model/src/schema/kinds/Group.v1alpha1.schema.json \
+            packages/catalog-model/src/schema/kinds/Location.v1alpha1.schema.json \
+            plugins/scaffolder-common/src/Template.v1beta3.schema.json; do
+            curl --proto '=https' --tlsv1.2 -fsSL "$base/$file" -o "$RUNNER_TEMP/backstage-schemas/$(basename "$file")"
+          done
+          ls "$RUNNER_TEMP/backstage-schemas"
+
+      - name: Cross-check the repository
+        run: python scripts/platformcheck.py check --backstage-schemas "$RUNNER_TEMP/backstage-schemas"
+
+  crossplane:
+    name: Crossplane render and validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Install the Crossplane CLI
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            "https://cli.crossplane.io/stable/${CROSSPLANE_CLI_VERSION}/bin/linux_amd64/crossplane" -o crossplane
+          echo "${CROSSPLANE_CLI_SHA256}  crossplane" | sha256sum --check
+          chmod +x crossplane
+          sudo mv crossplane /usr/local/bin/crossplane
+          crossplane --version
+
+      # Crossplane's own schemas check the XRDs and the compositions.
+      - name: Validate the XRDs and compositions
+        run: |
+          crossplane resource validate crossplane/install/providers.yaml \
+            crossplane/apis/objectstore/definition.yaml,crossplane/apis/objectstore/composition.yaml,crossplane/apis/postgres/definition.yaml,crossplane/apis/postgres/composition.yaml \
+            --crossplane-image "$CROSSPLANE_IMAGE" --error-on-missing-schemas
+
+      # The functions run in containers. Nothing is applied to a cluster, and nothing reaches AWS.
+      - name: Render every example, validate the result and check it
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rendered"
+          for xr in crossplane/examples/*.yaml; do
+            name=$(basename "$xr" .yaml)
+            api=${name%%-*}
+            out="$RUNNER_TEMP/rendered/$name.yaml"
+            echo "::group::$name"
+            crossplane composition render "$xr" "crossplane/apis/$api/composition.yaml" crossplane/install/functions.yaml \
+              --xrd "crossplane/apis/$api/definition.yaml" --include-full-xr --timeout 5m > "$out"
+            cat "$out"
+            crossplane resource validate "crossplane/install/providers.yaml,crossplane/apis/$api/definition.yaml" "$out" \
+              --crossplane-image "$CROSSPLANE_IMAGE" --error-on-missing-schemas
+            python scripts/platformcheck.py assert-render "$out" "crossplane/tests/$name.expect.yaml"
+            echo "::endgroup::"
+          done
+
+      - name: Requests that break a platform rule must be rejected
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          for xr in crossplane/examples/invalid/*.yaml; do
+            name=$(basename "$xr" .yaml)
+            api=${name%%-*}
+            expected=$(sed -n 's/^# expect-error: //p' "$xr")
+            if output=$(crossplane resource validate "crossplane/install/providers.yaml,crossplane/apis/$api/definition.yaml" "$xr" \
+              --crossplane-image "$CROSSPLANE_IMAGE" --error-on-missing-schemas 2>&1); then
+              echo "::error file=$xr::accepted, but it must be rejected"
+              echo "$output"
+              failed=1
+            elif ! grep -qF -- "$expected" <<<"$output"; then
+              echo "::error file=$xr::rejected, but not for the expected reason '$expected'"
+              echo "$output"
+              failed=1
+            else
+              echo "rejected as expected: $name ($expected)"
+            fi
+          done
+          exit "$failed"

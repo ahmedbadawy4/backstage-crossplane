@@ -1,0 +1,10 @@
+# expect-error: publicRead
+apiVersion: platform.example.org/v1alpha1
+kind: ObjectStore
+metadata:
+  name: orders-exports
+  namespace: payments
+spec:
+  owner: payments
+  environment: dev
+  publicRead: true

@@ -1,0 +1,55 @@
+# The platform part of a Backstage configuration. Merge it into the
+# app-config.yaml of a Backstage app (created with @backstage/create-app).
+# Values written as ${NAME} come from environment variables.
+catalog:
+  rules:
+    - allow:
+        - Component
+        - System
+        - Resource
+        - Group
+        - Location
+        - Template
+  locations:
+    - type: url
+      target: https://github.com/ahmedbadawy4/backstage-crossplane/blob/main/backstage/catalog/all.yaml
+  providers:
+    github:
+      # Finds the Resource entities that merged requests add to the GitOps repository.
+      gitops:
+        organization: example-org
+        catalogPath: /environments/**/catalog-info.yaml
+        filters:
+          repository: platform-gitops
+        schedule:
+          frequency:
+            minutes: 5
+          timeout:
+            minutes: 3
+
+integrations:
+  github:
+    - host: github.com
+      token: ${GITHUB_TOKEN}
+
+# The Kubernetes plugin shows the Crossplane resources of a catalog entity.
+# It matches them by the label backstage.io/kubernetes-id, which the
+# templates put on every request.
+kubernetes:
+  serviceLocatorMethod:
+    type: multiTenant
+  clusterLocatorMethods:
+    - type: config
+      clusters:
+        - name: platform
+          url: ${PLATFORM_CLUSTER_URL}
+          authProvider: serviceAccount
+          serviceAccountToken: ${PLATFORM_CLUSTER_TOKEN}
+          skipTLSVerify: false
+  customResources:
+    - group: platform.example.org
+      apiVersion: v1alpha1
+      plural: objectstores
+    - group: platform.example.org
+      apiVersion: v1alpha1
+      plural: postgresinstances

@@ -1,0 +1,14 @@
+- {kind: Instance, count: 1}
+- {kind: SubnetGroup, count: 1}
+- {kind: Instance, path: spec.forProvider.engine, equals: postgres}
+- {kind: Instance, path: spec.forProvider.engineVersion, equals: "16"}
+- {kind: Instance, path: spec.forProvider.instanceClass, equals: db.t4g.micro}
+- {kind: Instance, path: spec.forProvider.allocatedStorage, equals: 20}
+- {kind: Instance, path: spec.forProvider.multiAz, equals: false}
+- {kind: Instance, path: spec.forProvider.backupRetentionPeriod, equals: 1}
+- {kind: Instance, path: spec.forProvider.deletionProtection, equals: false}
+- {kind: Instance, path: spec.forProvider.skipFinalSnapshot, equals: true}
+- {kind: Instance, path: spec.forProvider.storageEncrypted, equals: true}
+- {kind: Instance, path: spec.forProvider.publiclyAccessible, equals: false}
+- {kind: Instance, path: spec.forProvider.vpcSecurityGroupIds.0, equals: sg-0a1b2c3d4e5f60718}
+- {kind: SubnetGroup, path: spec.forProvider.subnetIds.1, equals: subnet-0a1b2c3d4e5f60829}

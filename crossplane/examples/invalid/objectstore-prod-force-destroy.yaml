@@ -1,0 +1,11 @@
+# expect-error: forceDestroy is not allowed in prod
+apiVersion: platform.example.org/v1alpha1
+kind: ObjectStore
+metadata:
+  name: orders-archive
+  namespace: payments
+spec:
+  owner: payments
+  environment: prod
+  versioning: true
+  forceDestroy: true

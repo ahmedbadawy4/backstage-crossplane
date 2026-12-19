@@ -1,0 +1,147 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: request-postgres
+  title: Request a PostgreSQL database
+  description: Opens a pull request that asks the platform for a managed PostgreSQL instance on AWS.
+  tags:
+    - aws
+    - database
+    - crossplane
+spec:
+  owner: group:default/platform
+  type: resource
+  parameters:
+    - title: What do you need
+      required:
+        - name
+        - owner
+        - environment
+      properties:
+        name:
+          title: Name
+          type: string
+          description: The name of the database. It is also the name of the Kubernetes resource.
+          pattern: ^[a-z][a-z0-9-]{1,40}$
+          examples:
+            - orders-db
+        owner:
+          title: Owning team
+          type: string
+          description: The team name, as in the catalog. It is also the Kubernetes namespace.
+          pattern: ^[a-z][a-z0-9-]{1,30}$
+          examples:
+            - payments
+        environment:
+          title: Environment
+          type: string
+          description: Production gets Multi-AZ, 14 days of backups and deletion protection.
+          enum:
+            - dev
+            - staging
+            - prod
+          default: dev
+    - title: Size and version
+      properties:
+        size:
+          title: Size
+          type: string
+          description: Production needs medium or large.
+          enum:
+            - small
+            - medium
+            - large
+          default: small
+        storageGB:
+          title: Storage in GB
+          type: integer
+          description: Production needs at least 50.
+          minimum: 20
+          maximum: 1000
+          default: 20
+        version:
+          title: PostgreSQL major version
+          type: string
+          enum:
+            - "15"
+            - "16"
+            - "17"
+          default: "16"
+        region:
+          title: Region
+          type: string
+          enum:
+            - eu-north-1
+            - eu-west-1
+            - eu-central-1
+          default: eu-north-1
+    - title: Network
+      required:
+        - subnetIds
+        - securityGroupIds
+      properties:
+        subnetIds:
+          title: Subnet IDs
+          type: array
+          description: At least two private subnets in different Availability Zones. Ask the platform team for the IDs of your environment.
+          minItems: 2
+          items:
+            type: string
+            pattern: ^subnet-[0-9a-f]{8,17}$
+          examples:
+            - - subnet-0a1b2c3d4e5f60718
+              - subnet-0a1b2c3d4e5f60829
+        securityGroupIds:
+          title: Security group IDs
+          type: array
+          minItems: 1
+          items:
+            type: string
+            pattern: ^sg-[0-9a-f]{8,17}$
+          examples:
+            - - sg-0a1b2c3d4e5f60718
+    - title: Where the request goes
+      required:
+        - repoUrl
+      properties:
+        repoUrl:
+          title: GitOps repository
+          type: string
+          description: The repository that the cluster reads its desired state from.
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+  steps:
+    - id: render
+      name: Render the request
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          owner: ${{ parameters.owner }}
+          environment: ${{ parameters.environment }}
+          size: ${{ parameters.size }}
+          storageGB: ${{ parameters.storageGB }}
+          version: ${{ parameters.version }}
+          region: ${{ parameters.region }}
+          subnetIds: ${{ parameters.subnetIds }}
+          securityGroupIds: ${{ parameters.securityGroupIds }}
+    - id: pull-request
+      name: Open a pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        branchName: request-${{ parameters.name }}
+        title: Request PostgreSQL ${{ parameters.name }} (${{ parameters.environment }})
+        description: |
+          Asks the platform for a PostgreSQL ${{ parameters.version }} instance.
+          It was created from the Backstage template `request-postgres`.
+          The Crossplane API rejects values that break the platform rules.
+        commitMessage: Request PostgreSQL ${{ parameters.name }} (${{ parameters.environment }})
+        targetPath: environments/${{ parameters.environment }}/${{ parameters.name }}
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps['pull-request'].output.remoteUrl }}

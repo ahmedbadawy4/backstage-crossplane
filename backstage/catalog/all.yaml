@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: platform-catalog
+  description: Everything the platform team publishes to the catalog.
+spec:
+  targets:
+    - ./org.yaml
+    - ./platform.yaml
+    - ../templates/request-bucket/template.yaml
+    - ../templates/request-postgres/template.yaml

@@ -1,0 +1,26 @@
+[project]
+name = "backstage-crossplane-checks"
+version = "0.1.0"
+description = "Cross-checks for the Backstage templates and Crossplane APIs in this repository"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = ["pyyaml>=6", "jsonschema>=4.23"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13", "types-PyYAML", "types-jsonschema"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["scripts", "tests"]

@@ -1,0 +1,13 @@
+apiVersion: platform.example.org/v1alpha1
+kind: ObjectStore
+metadata:
+  name: orders-archive
+  namespace: payments
+  labels:
+    backstage.io/kubernetes-id: orders-archive
+spec:
+  owner: payments
+  environment: prod
+  region: eu-west-1
+  versioning: true
+  forceDestroy: false

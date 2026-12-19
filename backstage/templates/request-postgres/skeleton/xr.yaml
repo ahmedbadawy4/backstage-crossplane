@@ -1,0 +1,16 @@
+apiVersion: platform.example.org/v1alpha1
+kind: PostgresInstance
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.owner }}
+  labels:
+    backstage.io/kubernetes-id: ${{ values.name }}
+spec:
+  owner: ${{ values.owner }}
+  environment: ${{ values.environment }}
+  region: ${{ values.region }}
+  size: ${{ values.size }}
+  storageGB: ${{ values.storageGB }}
+  version: "${{ values.version }}"
+  subnetIds: ${{ values.subnetIds | dump }}
+  securityGroupIds: ${{ values.securityGroupIds | dump }}
