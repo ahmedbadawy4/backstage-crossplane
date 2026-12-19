@@ -14,7 +14,7 @@ Reports are read on a best-effort basis. If a report is valid, the fix goes to t
 
 ## What counts
 
-Every step starts with a failure on purpose, such as a filter that a reworded injection gets past. Those are the exercises, so report them as a normal issue if you want to discuss one. A report counts as a vulnerability when it is about the repository itself, for example code that does something its README does not say. Use made-up values, never real personal data or real secrets.
+The requests under `crossplane/examples/invalid` are meant to be rejected. That is the example, so report one as a normal issue if you want to discuss it. A report counts as a vulnerability when it is about the repository itself, for example code that does something its README does not say. Use made-up values, never real personal data or real secrets.
 
 ## Secrets
 
